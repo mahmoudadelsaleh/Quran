@@ -31,18 +31,39 @@ h3{color:var(--mu);margin:22px 0 10px}
 #tf{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:3px solid var(--ac);padding:16px 32px;font-size:22px;line-height:1.8;max-height:32vh;overflow:auto;display:none;z-index:6}
 input{background:var(--card);border:2px solid var(--mu);border-radius:12px;padding:10px 16px;width:min(600px,70%)}
 .r{display:block;width:100%;text-align:right;margin-bottom:10px;font-family:'Amiri Quran',serif;font-size:26px;line-height:1.9}
+.modes{display:flex;gap:6px;margin-inline-start:8px}
+.modes .on{background:var(--ac);color:#0b1526}
+body.m-pc{font-size:17px}
+body.m-pc main{max-width:1150px;margin:auto}
+body.m-pc .f:focus{transform:none}
+body.m-pc .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+body.m-mob{font-size:15px}
+body.m-mob header{flex-wrap:wrap;padding:10px 12px;gap:6px}
+body.m-mob header h1{flex-basis:100%;margin:0;font-size:22px}
+body.m-mob button{padding:7px 11px;border-radius:10px}
+body.m-mob .modes{margin:0}
+body.m-mob main{padding:14px 12px 150px}
+body.m-mob .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+body.m-mob .grid b{font-size:19px}
+body.m-mob .mushaf{padding:16px 14px;font-size:calc(var(--fs)*.72);line-height:2.1}
+body.m-mob .f:focus{transform:none}
+body.m-mob #tf{padding:12px 14px;font-size:17px}
+body.m-mob input{width:100%}
+body.m-mob .r{font-size:21px}
+body.m-tv{font-size:22px}
 </style></head><body>
 <header><h1>المصحف الرقمي</h1>
-<button class="f" data-go="#/">السور</button><button class="f" data-go="#/juz">الأجزاء</button><button class="f" data-go="#/search">بحث في الآيات</button><button class="f" data-go="#/set">الإعدادات</button></header>
+<button class="f" data-go="#/">السور</button><button class="f" data-go="#/juz">الأجزاء</button><button class="f" data-go="#/search">بحث في الآيات</button><button class="f" data-go="#/set">الإعدادات</button><span class="modes"><button class="f" data-mode="mob">📱 موبايل</button><button class="f" data-mode="pc">💻 كمبيوتر</button><button class="f" data-mode="tv">📺 تلفزيون</button></span></header>
 <main id="app">جارٍ التحميل…</main><div id="tf"></div>
 <script>
 const API='https://api.alquran.cloud/v1/',$=s=>document.querySelector(s),app=$('#app'),tf=$('#tf'),ar=n=>Number(n).toLocaleString('ar-EG');
-const RECS=[['ar.alafasy','مشاري العفاسي'],['ar.abdulbasitmurattal','عبد الباسط عبد الصمد'],['ar.husary','محمود خليل الحصري'],['ar.minshawi','محمد صديق المنشاوي'],['ar.mahermuaiqly','ماهر المعيقلي'],['ar.saoodshuraym','سعود الشريم']];
+const RECS=[['ar.abdulbasitmurattal','عبد الباسط عبد الصمد'],['ar.husary','محمود خليل الحصري'],['ar.minshawi','محمد صديق المنشاوي'],['ar.mahermuaiqly','ماهر المعيقلي'],['ar.saoodshuraym','سعود الشريم']];
 const ACC={'ذهبي':'#d4af37','أخضر':'#2ecc71','أزرق':'#4aa3ff','وردي':'#ff7aa8'},THEMES={'ليلي':'','سيبيا':'sepia','فاتح':'light'};
-let S={rec:'ar.alafasy',fs:34,ac:'#d4af37',th:'',tf:false,last:null};
+let S={mode:innerWidth<700?'mob':innerWidth<1300?'pc':'tv',rec:'ar.abdulbasitmurattal',fs:34,ac:'#d4af37',th:'',tf:false,last:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('qtv')||'{}'))}catch(e){}
+if(!RECS.some(r=>r[0]==S.rec))S.rec=RECS[0][0];
 const save=()=>{try{localStorage.setItem('qtv',JSON.stringify(S))}catch(e){}};
-function apply(){const r=document.documentElement.style,h=S.ac.slice(1),c=i=>parseInt(h.substr(i,2),16);r.setProperty('--ac',S.ac);r.setProperty('--fs',S.fs+'px');r.setProperty('--acs',`rgba(${c(0)},${c(2)},${c(4)},.28)`);document.body.className=S.th}
+function apply(){const r=document.documentElement.style,h=S.ac.slice(1),c=i=>parseInt(h.substr(i,2),16);r.setProperty('--ac',S.ac);r.setProperty('--fs',S.fs+'px');r.setProperty('--acs',`rgba(${c(0)},${c(2)},${c(4)},.28)`);document.body.className=S.th+' m-'+S.mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==S.mode))}
 const cache={};
 async function get(p){if(cache[p])return cache[p];const j=await(await fetch(API+p)).json();if(j.code!==200)throw 0;return cache[p]=j.data}
 const recName=()=>(RECS.find(r=>r[0]==S.rec)||RECS[0])[1];
@@ -93,7 +114,8 @@ function search(){app.innerHTML='<div class="bar"><input class="f" id="q" placeh
 function settings(){const row=(t,items,k)=>`<h3>${t}</h3><div class="bar">${items.map(([l,v])=>`<button class="f" data-k="${k}" data-v="${v}">${S[k]==v?'✓ ':''}${l}</button>`).join('')}</div>`;
  app.innerHTML=row('القارئ',RECS.map(r=>[r[1],r[0]]),'rec')+row('لون التمييز',Object.entries(ACC),'ac')+row('الخلفية',Object.entries(THEMES),'th')+row('حجم خط المصحف',[['صغير',28],['متوسط',34],['كبير',44],['كبير جدًا',54]],'fs')}
 
-document.onclick=e=>{const b=e.target.closest('[data-go],[data-k],.a,button[id]');if(!b)return;
+document.onclick=e=>{const b=e.target.closest('[data-mode],[data-go],[data-k],.a,button[id]');if(!b)return;
+ if(b.dataset.mode){S.mode=b.dataset.mode;save();apply();b.focus();return}
  if(b.dataset.go){location.hash=b.dataset.go;return}
  if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;S[k]=k=='fs'?+v:v;save();apply();settings();app.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus();return}
  if(b.classList.contains('a')){play(+b.dataset.i);return}
