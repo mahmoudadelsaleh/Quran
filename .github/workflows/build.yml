@@ -5,11 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Find project folder
+        id: p
+        run: |
+          f=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          if [ -z "$f" ]; then echo "settings.gradle NOT FOUND. Files in repo:"; find . -not -path './.git/*' -type f | head -60; exit 1; fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Download Quran text + tafsir
+        working-directory: ${{ steps.p.outputs.dir }}
         run: |
           d=app/src/main/assets/data; mkdir -p $d; A=https://api.alquran.cloud/v1
           curl -sfL $A/surah | jq -c '[.data[]|{number,name,revelationType,numberOfAyahs}]' > $d/surah.json
@@ -17,6 +24,10 @@ jobs:
           curl -sfL $A/quran/ar.muyassar | jq -c '[.data.surahs[]|[.ayahs[].text]]' > $d/muyassar.json
           curl -sfL $A/quran/quran-simple-clean | jq -c '[.data.surahs[]|[.ayahs[].text]]' > $d/clean.json
           ls -la $d
-      - run: gradle assembleDebug
+      - name: Build
+        working-directory: ${{ steps.p.outputs.dir }}
+        run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: QuranTV-apk, path: app/build/outputs/apk/debug/*.apk }
+        with:
+          name: QuranTV-apk
+          path: ${{ steps.p.outputs.dir }}/app/build/outputs/apk/debug/*.apk
