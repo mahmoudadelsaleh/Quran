@@ -5,18 +5,147 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Find project folder
-        id: p
+      - name: Check index.html
         run: |
-          f=$(find . -name settings.gradle -not -path './.git/*' | head -1)
-          if [ -z "$f" ]; then echo "settings.gradle NOT FOUND. Files in repo:"; find . -not -path './.git/*' -type f | head -60; exit 1; fi
-          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+          test -f index.html || { echo "index.html is missing in the repo root"; ls; exit 1; }
+          grep -q qtv3 index.html || { echo "index.html is an OLD version - upload the latest quran-tv.html as index.html"; exit 1; }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Create Android project
+        run: |
+          mkdir -p qtv && cd qtv
+          mkdir -p app/src/main/assets app/src/main/res/drawable app/src/main/java/com/mas/qurantv
+          cat > settings.gradle <<'QTV_EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "QuranTV"
+          include ":app"
+          QTV_EOF
+          cat > build.gradle <<'QTV_EOF'
+          plugins {
+            id 'com.android.application' version '8.5.2' apply false
+            id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          QTV_EOF
+          cat > gradle.properties <<'QTV_EOF'
+          android.useAndroidX=true
+          QTV_EOF
+          cat > app/build.gradle <<'QTV_EOF'
+          plugins {
+            id 'com.android.application'
+            id 'org.jetbrains.kotlin.android'
+          }
+          android {
+            namespace 'com.mas.qurantv'
+            compileSdk 34
+            defaultConfig { applicationId 'com.mas.qurantv'; minSdk 23; targetSdk 34; versionCode 1; versionName '1.0' }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+            kotlinOptions { jvmTarget = '17' }
+            androidResources { noCompress 'json' }
+          }
+          QTV_EOF
+          cat > app/src/main/AndroidManifest.xml <<'QTV_EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+            <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+            <uses-feature android:name="android.software.leanback" android:required="false"/>
+            <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+            <application android:label="المصحف" android:icon="@drawable/icon" android:banner="@drawable/icon"
+              android:requestLegacyExternalStorage="true" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                  <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          QTV_EOF
+          cat > app/src/main/res/drawable/icon.xml <<'QTV_EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+            <path android:fillColor="#0b1526" android:pathData="M0,0h320v180h-320z"/>
+            <path android:fillColor="#d4af37" android:pathData="M160,40l35,15l15,35l-15,35l-35,15l-35,-15l-15,-35l15,-35z"/>
+            <path android:fillColor="#0b1526" android:pathData="M160,58l23,10l10,22l-10,22l-23,10l-23,-10l-10,-22l10,-22z"/>
+          </vector>
+          QTV_EOF
+          cat > app/src/main/java/com/mas/qurantv/MainActivity.kt <<'QTV_EOF'
+          package com.mas.qurantv
+
+          import android.Manifest
+          import android.app.Activity
+          import android.os.Build
+          import android.os.Bundle
+          import android.webkit.*
+          import java.io.ByteArrayInputStream
+          import java.io.File
+          import java.io.FileInputStream
+
+          class MainActivity : Activity() {
+            private lateinit var web: WebView
+            private val files = HashMap<String, File>()
+
+            override fun onCreate(b: Bundle?) {
+              super.onCreate(b)
+              web = WebView(this); setContentView(web)
+              web.settings.javaScriptEnabled = true
+              web.settings.domStorageEnabled = true
+              web.settings.mediaPlaybackRequiresUserGesture = false
+              web.addJavascriptInterface(Bridge(), "Android")
+              web.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                  if (r.url.host != "app.local") return null
+                  val p = r.url.path!!.trimStart('/')
+                  return try {
+                    if (p.startsWith("audio/")) {
+                      val i = p.lastIndexOf('/')
+                      val f = files[p.substring(6, i) + "/" + p.substring(i + 1).lowercase()]!!
+                      WebResourceResponse("audio/mpeg", null, FileInputStream(f))
+                    } else WebResourceResponse(mime(p), "utf-8", assets.open(p))
+                  } catch (e: Exception) {
+                    WebResourceResponse("text/plain", null, 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                  }
+                }
+              }
+              val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+              if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(perm), 1) else index()
+              web.loadUrl("https://app.local/index.html")
+            }
+
+            override fun onRequestPermissionsResult(c: Int, p: Array<out String>, g: IntArray) = index()
+
+            private fun mime(p: String) = when {
+              p.endsWith(".html") -> "text/html"; p.endsWith(".json") -> "application/json"
+              p.endsWith(".js") -> "application/javascript"; else -> "application/octet-stream" }
+
+            // يبحث في كل وحدات التخزين عن مجلد Quran ثم مجلدات القرّاء بداخله
+            private fun index() = Thread {
+              files.clear()
+              val roots = (File("/storage").listFiles() ?: arrayOf()).toMutableList(); roots.add(File("/storage/emulated/0"))
+              for (r in roots) File(r, "Quran").listFiles()?.filter { it.isDirectory }?.forEach { d ->
+                d.listFiles()?.forEach { if (it.name.endsWith(".mp3", true)) files[d.name + "/" + it.name.lowercase()] = it }
+              }
+              web.post { web.evaluateJavascript("window.onAudio&&onAudio(${files.size})", null) }
+            }.start()
+
+            inner class Bridge {
+              @JavascriptInterface fun count() = files.size
+              @JavascriptInterface fun rescan() { index() }
+            }
+
+            @Deprecated("") override fun onBackPressed() {
+              web.evaluateJavascript("window.onBack&&onBack()") { r ->
+                if (r != "true") { if (web.canGoBack()) web.goBack() else finish() }
+              }
+            }
+          }
+          QTV_EOF
+          cp ../index.html app/src/main/assets/index.html
       - name: Download Quran text + tafsir
-        working-directory: ${{ steps.p.outputs.dir }}
+        working-directory: qtv
         run: |
           d=app/src/main/assets/data; mkdir -p $d; A=https://api.alquran.cloud/v1
           curl -sfL $A/surah | jq -c '[.data[]|{number,name,revelationType,numberOfAyahs}]' > $d/surah.json
@@ -25,9 +154,9 @@ jobs:
           curl -sfL $A/quran/quran-simple-clean | jq -c '[.data.surahs[]|[.ayahs[].text]]' > $d/clean.json
           ls -la $d
       - name: Build
-        working-directory: ${{ steps.p.outputs.dir }}
+        working-directory: qtv
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: QuranTV-apk
-          path: ${{ steps.p.outputs.dir }}/app/build/outputs/apk/debug/*.apk
+          path: qtv/app/build/outputs/apk/debug/*.apk
