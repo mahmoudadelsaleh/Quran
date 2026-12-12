@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b1526;--card:#13223a;--tx:#e8eef7;--mu:#8fa3bf;--ac:#d4af37;--acs:rgba(212,175,55,.3);--fs:34px;--p1:none;--p2:none;--p3:none;--h1:0;--h2:0;--h3:0}
-*{box-sizing:border-box}html,body{height:100%}
+*{box-sizing:border-box}html,body{height:100%}body{height:100vh;height:100dvh}
 body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at top,var(--card),var(--bg) 65%) fixed;color:var(--tx);font-family:Cairo,Tahoma,sans-serif;font-size:20px}
 button,input{font:inherit;color:inherit}
 button{background:var(--card);border:2px solid transparent;border-radius:12px;padding:8px 16px;cursor:pointer;transition:transform .12s}
@@ -12,22 +12,22 @@ button{background:var(--card);border:2px solid transparent;border-radius:12px;pa
 .box{position:relative;border:2px solid var(--ac);border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--acs);overflow:hidden}
 .band{flex:none;border-bottom:1px solid var(--acs);background-position:center;background-repeat:repeat-x;background-size:auto 100%}
 .b1{height:var(--h1);background-image:var(--p1)}.b2{height:var(--h2);background-image:var(--p2)}.b3{height:var(--h3);background-image:var(--p3)}
-#bar{flex:none;margin:10px 14px 0;display:flex;flex-direction:column}
-.r1{display:flex;align-items:center;gap:12px;padding:8px 18px;flex-wrap:wrap}
+#bar{flex:0 0 15%;min-height:0;margin:8px 14px 0;display:flex;flex-direction:column}
+.r1{flex:1;min-height:0;display:flex;align-items:center;gap:12px;padding:2px 18px;flex-wrap:wrap}
 #ttl{flex:1;min-width:170px;display:flex;flex-direction:column;line-height:1.3}
-#t1{font-family:'Amiri Quran',serif;font-size:30px;color:var(--ac)}#t2{color:var(--mu);font-size:.8em}
+#t1{font-family:'Amiri Quran',serif;font-size:min(30px,3.6vh);color:var(--ac)}#t2{color:var(--mu);font-size:.8em}
 .ctl,.r2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ctl button{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--acs)}
-.ctl .pp{background:var(--ac);color:#0b1526;width:56px;height:56px}
-.r2{padding:0 18px 10px}.r2 button{padding:5px 14px}
+.ctl button{width:min(48px,6vh);height:min(48px,6vh);padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--acs)}
+.ctl .pp{background:var(--ac);color:#0b1526;width:min(56px,7vh);height:min(56px,7vh)}.ctl svg{width:58%;height:58%}
+.r2{padding:0 18px 5px}.r2 button{padding:2px 14px;font-size:min(1em,2.6vh)}
 .modes{margin-inline-start:auto;display:flex;gap:6px}.modes .on{background:var(--ac);color:#0b1526}
 #app{flex:1;min-height:0;overflow:auto;padding:14px}
 #app.rd{display:flex;flex-direction:column;gap:12px;overflow:hidden}
-.mz{flex:1;min-height:0;display:flex;flex-direction:column}
-.tz{flex:none;max-height:30%;display:flex;flex-direction:column}
+.mz{flex:60 1 0;min-height:0;display:flex;flex-direction:column}
+.tz{flex:25 1 0;min-height:0;display:flex;flex-direction:column}
 .sc{overflow:auto;flex:1;min-height:0;padding:16px 22px}
 #tf{font-size:1.05em;line-height:1.9}
-.mushaf{font-family:'Amiri Quran',serif;font-size:var(--fs);line-height:2.3;text-align:justify}
+.mushaf{font-family:'Amiri Quran',serif;font-size:var(--fs);line-height:2.3;text-align:justify;max-width:1250px;margin:0 auto}
 .a{border:2px solid transparent;border-radius:10px;padding:0 4px;cursor:pointer}.a:focus{transform:none}.a.p{background:var(--acs)}
 .m{color:var(--ac);font-size:.8em}
 .sh{text-align:center;font-family:'Amiri Quran',serif;font-size:calc(var(--fs)*1.1);color:var(--ac);margin:12px 0;background:var(--acs);border-radius:40px;border:1px solid var(--ac);column-span:all}
@@ -43,13 +43,13 @@ input{background:var(--card);border:2px solid var(--mu);border-radius:12px;paddi
 #pk{position:fixed;inset:8% 12%;z-index:9;display:none;flex-direction:column}#pk.show{display:flex}
 #pk .pl{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:16px}
 #pk h3{margin:14px 22px 0;color:var(--ac)}
-body.m-pc{font-size:17px}body.m-pc .mushaf,body.m-tv .mushaf{column-count:2;column-gap:56px;column-rule:1px solid var(--acs)}
+body.m-pc{font-size:17px}
 body.m-pc .f:focus{transform:none}body.m-tv{font-size:22px}
-body.m-mob{font-size:15px}body.m-mob #bar{margin:6px 6px 0}body.m-mob .r1{padding:6px 10px;gap:6px}body.m-mob #t1{font-size:24px}
+body.m-mob{font-size:15px}body.m-mob #bar{margin:6px 6px 0;flex:0 0 auto;min-height:15%}body.m-mob .r1{padding:6px 10px;gap:6px}body.m-mob #t1{font-size:24px}
 body.m-mob .ctl{gap:5px}body.m-mob .ctl button{width:40px;height:40px}body.m-mob .ctl .pp{width:46px;height:46px}
 body.m-mob .r2{padding:0 10px 8px;gap:5px}body.m-mob .r2 button{padding:4px 10px}body.m-mob .modes{margin:0}
 body.m-mob #app{padding:8px 6px}body.m-mob .mz,body.m-mob .tz{width:100%;max-width:560px;margin:auto}
-body.m-mob .mz{flex:1}body.m-mob .sc{padding:12px 14px}body.m-mob .mushaf{font-size:calc(var(--fs)*.72);line-height:2.1}
+body.m-mob .mz{flex:60 1 0}body.m-mob .sc{padding:12px 14px}body.m-mob .mushaf{font-size:calc(var(--fs)*.72);line-height:2.1}
 body.m-mob .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}body.m-mob #pk{inset:4%}
 body.m-mob .f:focus{transform:none}
 </style></head><body>
@@ -78,7 +78,7 @@ if(!RECS.some(r=>r[0]==S.r))S.r='bas';if(!TH[S.th])S.th='ليلي';
 const save=()=>{try{localStorage.setItem('qtv2',JSON.stringify(S))}catch(e){}},rec=()=>RECS.find(r=>r[0]==S.r);
 function apply(){const R=document.documentElement.style,T=TH[S.th],h=S.ac.slice(1),c=i=>parseInt(h.substr(i,2),16);
  ['bg','card','tx','mu'].forEach((k,i)=>R.setProperty('--'+k,T[i]));R.setProperty('--ac',S.ac);R.setProperty('--acs',`rgba(${c(0)},${c(2)},${c(4)},.3)`);R.setProperty('--fs',S.fs+'px');
- [1,2,3].forEach(n=>{const z=S['z'+n];R.setProperty('--p'+n,z?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>${PAT[z-1].replace(/@/g,S.ac)}</svg>`)}")`:'none');R.setProperty('--h'+n,z?'24px':'0px')});
+ [1,2,3].forEach(n=>{const z=S['z'+n];R.setProperty('--p'+n,z?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>${PAT[z-1].replace(/@/g,S.ac)}</svg>`)}")`:'none');R.setProperty('--h'+n,z?(n==1?'min(24px,2.4vh)':'24px'):'0px')});
  document.body.className='m-'+S.mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==S.mode))}
 const cache={};async function get(p){if(cache[p])return cache[p];const j=await(await fetch(API+p)).json();if(j.code!==200)throw 0;return cache[p]=j.data}
 let list=[],ayahs=[],cur=-1,cK='',cN=0,AUTO=false;const au=new Audio();
