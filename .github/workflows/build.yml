@@ -1,0 +1,22 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Download Quran text + tafsir
+        run: |
+          d=app/src/main/assets/data; mkdir -p $d; A=https://api.alquran.cloud/v1
+          curl -sfL $A/surah | jq -c '[.data[]|{number,name,revelationType,numberOfAyahs}]' > $d/surah.json
+          curl -sfL $A/quran/quran-uthmani | jq -c '[.data.surahs[]|[.ayahs[]|[.text,.juz]]]' > $d/uthmani.json
+          curl -sfL $A/quran/ar.muyassar | jq -c '[.data.surahs[]|[.ayahs[].text]]' > $d/muyassar.json
+          curl -sfL $A/quran/quran-simple-clean | jq -c '[.data.surahs[]|[.ayahs[].text]]' > $d/clean.json
+          ls -la $d
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: QuranTV-apk, path: app/build/outputs/apk/debug/*.apk }
